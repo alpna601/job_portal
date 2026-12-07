@@ -1,48 +1,79 @@
+
 const express = require("express");
 const session = require("express-session");
 const cors = require("cors");
 const path = require("path");
+const fs = require("fs");
 const expressLayouts = require("express-ejs-layouts");
 
 const app = express();
 
-// parse JSON and form data
+// Trust Vercel proxy for secure cookies
+if (process.env.VERCEL) {
+  app.set("trust proxy", 1);
+}
+
+// Upload directory
+const uploadDir = process.env.VERCEL
+  ? "/tmp/uploads"
+  : path.join(__dirname, "uploads");
+
+// Create upload directory
+fs.mkdirSync(uploadDir, { recursive: true });
+
+// Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// enable CORS for development (adjust origin in production)
 app.use(cors());
 
-// serve static files
-app.use(express.static("public"));
-// serve uploaded files (resumes, logos)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static files
+app.use(express.static(path.join(__dirname, "public")));
 
-// view engine
+// Uploaded files
+app.use("/uploads", express.static(uploadDir));
+
+// EJS configuration
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+
 app.use(expressLayouts);
 app.set("layout", "layouts/layout");
 
-// session
-app.use(session({
-  secret: "jobportal",
-  resave: false,
-  saveUninitialized: true
-}));
+// Session configuration
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || "local-development-secret",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      secure: process.env.VERCEL ? true : false,
+      httpOnly: true,
+      sameSite: "lax"
+    }
+  })
+);
 
-// routes
+// Routes
 app.get("/", (req, res) => {
-  res.render("landing-page", { title: "Easily - Find Your Dream Job" });
+  res.render("landing-page", {
+    title: "Easily - Find Your Dream Job"
+  });
 });
+
 app.use(require("./routes/authRoutes"));
 app.use(require("./routes/jobRoutes"));
 
-// test route (IMPORTANT)
+// Test route
 app.get("/test", (req, res) => {
   res.send("SERVER OK");
 });
 
-app.listen(3000, () => {
-  console.log("Server running on port 3000");
-});
+// Local development only
+if (!process.env.VERCEL) {
+  app.listen(process.env.PORT || 3000, () => {
+    console.log("Server running locally");
+  });
+}
+
+// Export for Vercel
+module.exports = app;
