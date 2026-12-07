@@ -17,7 +17,7 @@ exports.createJob = (req, res) => {
     ...req.body,
     id: Date.now(),
     applicants: [],
-    logo: req.file ? req.file.path.replace(/\\/g, "/") : ""
+    logo: req.file ? `uploads/${req.file.filename}` : ""
   });
   res.redirect("/jobs");
 };

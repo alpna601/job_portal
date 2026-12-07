@@ -7,7 +7,7 @@ exports.applyJob = (req, res) => {
     applicantId: Date.now(),
     name: req.body.name,
     email: req.body.email,
-    resumePath: req.file.path
+    resumePath: req.file.filename
   });
 
   res.redirect("/jobs");
