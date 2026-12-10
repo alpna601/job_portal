@@ -1,0 +1,22 @@
+
+const mongoose = require("mongoose");
+
+let cachedConnection = null;
+
+async function connectDB() {
+  if (cachedConnection && mongoose.connection.readyState === 1) {
+    return cachedConnection;
+  }
+
+  if (!process.env.MONGO_URI) {
+    throw new Error("MONGO_URI is missing from .env");
+  }
+
+  cachedConnection = await mongoose.connect(process.env.MONGO_URI);
+
+  console.log("MongoDB connected successfully!");
+
+  return cachedConnection;
+}
+
+module.exports = connectDB;
